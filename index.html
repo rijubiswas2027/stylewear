@@ -1,0 +1,437 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>StyleWear | T-Shirt Shop</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<header>
+  <h1>👕 StyleWear</h1>
+  <p>Fashion that fits you!</p>
+</header>
+
+<div class="sale-banner">
+  🔥 BIG SALE — UP TO 40% OFF 🔥
+</div>
+
+<nav>
+  <button onclick="showHome()">Home</button>
+  <button onclick="showCart()">🛒 Cart (<span id="cartCount">0</span>)</button>
+  <button onclick="toggleAdmin()">Admin</button>
+</nav>
+
+<section class="controls">
+  <input id="search" placeholder="Search T-shirt..." oninput="showProducts()">
+
+  <select id="category" onchange="showProducts()">
+    <option value="all">All Categories</option>
+    <option value="Oversized">Oversized</option>
+    <option value="Printed">Printed</option>
+    <option value="Plain">Plain</option>
+  </select>
+
+  <select id="sort" onchange="showProducts()">
+    <option value="default">Default</option>
+    <option value="low">Price: Low to High</option>
+    <option value="high">Price: High to Low</option>
+  </select>
+</section>
+
+<main id="products" class="product-grid"></main>
+
+<section id="cartPage" class="hidden">
+  <h2>🛒 Your Cart</h2>
+  <div id="cartItems"></div>
+  <h2 id="cartTotal">Total: ₹0</h2>
+  <button class="checkout-btn" onclick="checkout()">Checkout</button>
+  <button onclick="showHome()">Continue Shopping</button>
+</section>
+
+<section id="adminPage" class="hidden">
+  <h2>Admin Panel</h2>
+
+  <input id="newName" placeholder="Product Name">
+  <input id="newPrice" type="number" placeholder="Selling Price">
+  <input id="newOldPrice" type="number" placeholder="Old Price">
+  <input id="newImage" placeholder="Image URL">
+
+  <select id="newCategory">
+    <option value="Oversized">Oversized</option>
+    <option value="Printed">Printed</option>
+    <option value="Plain">Plain</option>
+  </select>
+
+  <button onclick="addProduct()">Add Product</button>
+
+  <h3>Manage Products</h3>
+  <div id="adminProducts"></div>
+</section>
+
+<section id="checkoutPage" class="hidden">
+  <h2>📦 Order Details</h2>
+
+  <input id="customerName" placeholder="Customer Name">
+  <textarea id="customerAddress" placeholder="Delivery Address"></textarea>
+
+  <h3>Your Order</h3>
+  <div id="checkoutSummary"></div>
+
+  <h2 id="checkoutTotal"></h2>
+
+  <button class="checkout-btn" onclick="sendWhatsAppOrder()">
+    Confirm Order on WhatsApp
+  </button>
+
+  <button onclick="showCart()">Back to Cart</button>
+</section>
+
+<footer>
+  <p>© 2026 StyleWear</p>
+  <p>Made with ❤️ for Fashion</p>
+</footer>
+
+<script>
+
+const SHOP_WHATSAPP = "919XXXXXXXXX";
+
+const defaultProducts = [
+{
+id:1,
+name:"Classic Black T-Shirt",
+price:399,
+oldPrice:599,
+category:"Plain",
+image:"https://images.unsplash.com/photo-1521572163474-6864f9cf17ab?auto=format&fit=crop&w=600&q=80"
+},
+{
+id:2,
+name:"White Oversized T-Shirt",
+price:499,
+oldPrice:699,
+category:"Oversized",
+image:"https://images.unsplash.com/photo-1527719327859-c6ce803c7a95?auto=format&fit=crop&w=600&q=80"
+},
+{
+id:3,
+name:"Graphic Printed T-Shirt",
+price:449,
+oldPrice:599,
+category:"Printed",
+image:"https://images.unsplash.com/photo-1503341504253-dff4815485f1?auto=format&fit=crop&w=600&q=80"
+},
+{
+id:4,
+name:"Blue Casual T-Shirt",
+price:399,
+oldPrice:549,
+category:"Plain",
+image:"https://images.unsplash.com/photo-1503342217505-b0a15ec3261c?auto=format&fit=crop&w=600&q=80"
+},
+{
+id:5,
+name:"Streetwear Oversized",
+price:599,
+oldPrice:799,
+category:"Oversized",
+image:"https://images.unsplash.com/photo-1556821840-3a63f95609a7?auto=format&fit=crop&w=600&q=80"
+},
+{
+id:6,
+name:"Green Printed T-Shirt",
+price:449,
+oldPrice:649,
+category:"Printed",
+image:"https://images.unsplash.com/photo-1576566588028-4147f3842f27?auto=format&fit=crop&w=600&q=80"
+},
+{
+id:7,
+name:"Minimal Grey T-Shirt",
+price:349,
+oldPrice:499,
+category:"Plain",
+image:"https://images.unsplash.com/photo-1562157873-818bc0726f68?auto=format&fit=crop&w=600&q=80"
+},
+{
+id:8,
+name:"Premium Graphic Tee",
+price:549,
+oldPrice:799,
+category:"Printed",
+image:"https://images.unsplash.com/photo-1581650382449-3c1b4a3e7c7b?auto=format&fit=crop&w=600&q=80"
+}
+];
+
+let products = JSON.parse(localStorage.getItem("styleProducts")) || defaultProducts;
+let cart = [];
+
+function saveProducts(){
+localStorage.setItem("styleProducts",JSON.stringify(products));
+}
+
+function hidePages(){
+document.getElementById("products").classList.add("hidden");
+document.querySelector(".controls").classList.add("hidden");
+document.getElementById("cartPage").classList.add("hidden");
+document.getElementById("adminPage").classList.add("hidden");
+document.getElementById("checkoutPage").classList.add("hidden");
+}
+
+function showHome(){
+hidePages();
+document.getElementById("products").classList.remove("hidden");
+document.querySelector(".controls").classList.remove("hidden");
+showProducts();
+}
+
+function showProducts(){
+
+let search=document.getElementById("search").value.toLowerCase();
+let category=document.getElementById("category").value;
+let sort=document.getElementById("sort").value;
+
+let filtered=products.filter(p=>
+p.name.toLowerCase().includes(search) &&
+(category==="all" || p.category===category)
+);
+
+if(sort==="low") filtered.sort((a,b)=>a.price-b.price);
+if(sort==="high") filtered.sort((a,b)=>b.price-a.price);
+
+let container=document.getElementById("products");
+
+container.innerHTML=filtered.map(p=>`
+<div class="product-card">
+
+<img src="${p.image}" alt="${p.name}"
+onerror="this.src='https://placehold.co/400x400?text=T-Shirt'">
+
+<span class="sale-tag">SALE</span>
+
+<h3>${p.name}</h3>
+
+<p class="category">${p.category}</p>
+
+<p>
+<span class="old-price">₹${p.oldPrice}</span>
+<span class="price">₹${p.price}</span>
+</p>
+
+<select id="size-${p.id}">
+<option value="S">Size S</option>
+<option value="M">Size M</option>
+<option value="L">Size L</option>
+<option value="XL">Size XL</option>
+</select>
+
+<button onclick="addToCart(${p.id})">Add to Cart</button>
+
+</div>
+`).join("");
+
+if(filtered.length===0){
+container.innerHTML="<h3>No products found!</h3>";
+}
+}
+
+function addToCart(id){
+
+let product=products.find(p=>p.id===id);
+let size=document.getElementById("size-"+id).value;
+
+cart.push({...product,selectedSize:size});
+
+updateCartCount();
+
+alert("Product added to Cart!");
+}
+
+function updateCartCount(){
+document.getElementById("cartCount").innerText=cart.length;
+}
+
+function showCart(){
+
+hidePages();
+document.getElementById("cartPage").classList.remove("hidden");
+
+let box=document.getElementById("cartItems");
+
+if(cart.length===0){
+box.innerHTML="<p>Your Cart is empty!</p>";
+document.getElementById("cartTotal").innerText="Total: ₹0";
+return;
+}
+
+box.innerHTML=cart.map((p,i)=>`
+<div class="cart-item">
+
+<img src="${p.image}">
+
+<div>
+<b>${p.name}</b>
+<p>Size: ${p.selectedSize}</p>
+<p>Price: ₹${p.price}</p>
+<button onclick="removeCart(${i})">Remove</button>
+</div>
+
+</div>
+`).join("");
+
+let total=cart.reduce((sum,p)=>sum+p.price,0);
+
+document.getElementById("cartTotal").innerText="Total: ₹"+total;
+}
+
+function removeCart(index){
+cart.splice(index,1);
+updateCartCount();
+showCart();
+}
+
+function checkout(){
+
+if(cart.length===0){
+alert("Cart is empty!");
+return;
+}
+
+hidePages();
+document.getElementById("checkoutPage").classList.remove("hidden");
+
+document.getElementById("checkoutSummary").innerHTML=
+cart.map(p=>`
+<p>${p.name} | Size ${p.selectedSize} | ₹${p.price}</p>
+`).join("");
+
+let total=cart.reduce((sum,p)=>sum+p.price,0);
+
+document.getElementById("checkoutTotal").innerText="Total: ₹"+total;
+}
+
+function sendWhatsAppOrder(){
+
+let name=document.getElementById("customerName").value.trim();
+let address=document.getElementById("customerAddress").value.trim();
+
+if(!name || !address){
+alert("Please enter your name and address!");
+return;
+}
+
+if(SHOP_WHATSAPP.includes("X")){
+alert("Please set the shop WhatsApp number in the code first!");
+return;
+}
+
+let message="New StyleWear Order\n\n";
+message+="Customer: "+name+"\n";
+message+="Address: "+address+"\n\n";
+message+="Products:\n";
+
+cart.forEach((p,i)=>{
+message+=(i+1)+". "+p.name+
+" | Size: "+p.selectedSize+
+" | ₹"+p.price+"\n";
+});
+
+let total=cart.reduce((sum,p)=>sum+p.price,0);
+message+="\nTotal: ₹"+total;
+
+let url="https://wa.me/"+SHOP_WHATSAPP+
+"?text="+encodeURIComponent(message);
+
+window.open(url,"_blank");
+}
+
+function toggleAdmin(){
+
+hidePages();
+document.getElementById("adminPage").classList.remove("hidden");
+showAdminProducts();
+}
+
+function addProduct(){
+
+let name=document.getElementById("newName").value.trim();
+let price=Number(document.getElementById("newPrice").value);
+let oldPrice=Number(document.getElementById("newOldPrice").value);
+let image=document.getElementById("newImage").value.trim();
+let category=document.getElementById("newCategory").value;
+
+if(!name || !price || !image){
+alert("Please fill all details!");
+return;
+}
+
+products.push({
+id:Date.now(),
+name:name,
+price:price,
+oldPrice:oldPrice||price,
+image:image,
+category:category
+});
+
+saveProducts();
+showAdminProducts();
+
+document.getElementById("newName").value="";
+document.getElementById("newPrice").value="";
+document.getElementById("newOldPrice").value="";
+document.getElementById("newImage").value="";
+
+alert("Product Added Successfully!");
+}
+
+function showAdminProducts(){
+
+document.getElementById("adminProducts").innerHTML=
+products.map(p=>`
+<div class="admin-item">
+<b>${p.name}</b>
+<p>₹${p.price}</p>
+<button onclick="editProduct(${p.id})">Edit</button>
+<button onclick="deleteProduct(${p.id})">Delete</button>
+</div>
+`).join("");
+}
+
+function editProduct(id){
+
+let p=products.find(p=>p.id===id);
+
+let newName=prompt("Enter new name:",p.name);
+if(newName===null)return;
+
+let newPrice=prompt("Enter new price:",p.price);
+if(newPrice===null)return;
+
+p.name=newName.trim()||p.name;
+p.price=Number(newPrice)||p.price;
+
+saveProducts();
+showAdminProducts();
+showProducts();
+}
+
+function deleteProduct(id){
+
+if(!confirm("Delete this product?"))return;
+
+products=products.filter(p=>p.id!==id);
+
+saveProducts();
+showAdminProducts();
+showProducts();
+}
+
+showProducts();
+
+</script>
+
+</body>
+</html>
